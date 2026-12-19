@@ -53,6 +53,8 @@ public class HubPackagingTest
         assertEquals(RflPlugin.class.getName(), properties.getProperty("plugins"));
         assertEquals("RFL Audit", properties.getProperty("displayName"));
         assertTrue(properties.getProperty("description").contains("Nothing is sent anywhere"));
+        // The Hub packager fails without it: standard swaps in the Hub's own gradle files.
+        assertEquals("standard", properties.getProperty("build"));
     }
 
     @Test
