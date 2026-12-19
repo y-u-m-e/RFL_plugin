@@ -51,19 +51,24 @@ public final class SealedHistory
     }
 
     public static final String INVALID_KEY = "Copy failed: invalid encryption key";
-    public static final String TOO_LONG = "Copy failed: too long for one Discord message";
 
-    /** What a copy puts on the clipboard (null for nothing) and the panel's message. */
+    /**
+     * What a copy puts on the clipboard (null for nothing) and the panel's message. {@code asFile}:
+     * the blob is past one Discord message, so the caller saves {@code text} to a file and copies
+     * the file instead, which Discord takes as an attachment.
+     */
     @Value
     public static class Copy
     {
         String text;
         String message;
+        boolean asFile;
     }
 
     /**
      * The encrypted copy for a set {@code keySetting}: never plain text. An invalid key copies
-     * nothing and says so.
+     * nothing and says so. A blob that can't fit one Discord message even with no visits (a long
+     * list of plugins on) comes back whole, every visit included, as file contents.
      */
     public static Copy copy(Gson gson, String keySetting, List<String> sessionLines, List<PluginEntry> live,
         String rsn, int world, long nowMs, ZoneId zone)
@@ -71,20 +76,24 @@ public final class SealedHistory
         byte[] key = parseKey(keySetting);
         if (key == null)
         {
-            return new Copy(null, INVALID_KEY);
+            return new Copy(null, INVALID_KEY, false);
         }
-        Result result;
         try
         {
-            result = build(gson, sessionLines, live, rsn, world, nowMs, zone, key,
+            Result result = build(gson, sessionLines, live, rsn, world, nowMs, zone, key,
                 PluginHistory.DISCORD_LIMIT - FENCE_OVERHEAD);
+            if (result != null)
+            {
+                return new Copy(fenced(result.getBlob()), copiedMessage(result), false);
+            }
+            Result whole = build(gson, sessionLines, live, rsn, world, nowMs, zone, key, Integer.MAX_VALUE);
+            return new Copy(whole.getBlob() + "\n", fileMessage(whole), true);
         }
         catch (GeneralSecurityException e)
         {
             // A low-order point or similar: 32 bytes, but not a usable key.
-            return new Copy(null, INVALID_KEY);
+            return new Copy(null, INVALID_KEY, false);
         }
-        return result == null ? new Copy(null, TOO_LONG) : new Copy(fenced(result.getBlob()), copiedMessage(result));
     }
 
     /** The blob, and how many of the session's visits it shows. */
@@ -171,6 +180,13 @@ public final class SealedHistory
     {
         return String.format(Locale.US, "Copied encrypted history (%d %s, %,d chars)", result.getShown(),
             result.getShown() == 1 ? "visit" : "visits", result.getBlob().length());
+    }
+
+    /** "Copied encrypted history as a file (3 visits): paste it into Discord". */
+    public static String fileMessage(Result result)
+    {
+        return String.format(Locale.US, "Copied encrypted history as a file (%d %s): paste it into Discord",
+            result.getShown(), result.getShown() == 1 ? "visit" : "visits");
     }
 
     private static byte[] json(Gson plain, Envelope envelope)

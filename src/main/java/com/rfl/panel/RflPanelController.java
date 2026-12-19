@@ -20,6 +20,9 @@ import com.rfl.teams.Teams;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -127,10 +130,18 @@ public final class RflPanelController
         this.executor = executor;
     }
 
+    private static final DateTimeFormatter HISTORY_FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss");
+
     /** {@code RUNELITE_DIR/rfl}, the folder Open folder shows. */
     static Path rflDir()
     {
         return RuneLite.RUNELITE_DIR.toPath().resolve("rfl");
+    }
+
+    /** {@code RUNELITE_DIR/rfl/history}, where a copy too long for one Discord message is saved. */
+    static Path historyDir()
+    {
+        return rflDir().resolve("history");
     }
 
     /** {@code RUNELITE_DIR/rfl/replays/snapshot reviews}, where clips are saved. */
@@ -448,10 +459,27 @@ public final class RflPanelController
             {
                 SealedHistory.Copy copy = SealedHistory.copy(gson, key, pluginLog.sessionLines(), live, rsn, world,
                     now, ZoneId.systemDefault());
+                Path file = null;
+                if (copy.isAsFile())
+                {
+                    try
+                    {
+                        file = saveHistoryFile(historyDir(), copy.getText(), now);
+                    }
+                    catch (IOException e)
+                    {
+                        log.warn("RFL: can't save the plugin history file", e);
+                        showCopyResult(PanelModel.HISTORY_FILE_FAILED);
+                        return;
+                    }
+                }
+                Path saved = file;
                 SwingUtilities.invokeLater(() ->
                 {
                     String message = copy.getMessage();
-                    if (copy.getText() != null && !Clipboard.copy(copy.getText()))
+                    boolean copied = copy.getText() == null
+                        || (saved != null ? FileClipboard.copy(saved.toFile()) : Clipboard.copy(copy.getText()));
+                    if (!copied)
                     {
                         message = PanelModel.CLIPBOARD_BUSY;
                     }
@@ -462,6 +490,17 @@ public final class RflPanelController
                 });
             });
         });
+    }
+
+    /**
+     * Executor: writes {@code text} to {@code dir/rfl-history_<date>_<time>.txt} (local time),
+     * creating the folder; a second copy in the same second replaces the first.
+     */
+    static Path saveHistoryFile(Path dir, String text, long nowMs) throws IOException
+    {
+        Files.createDirectories(dir);
+        String stamp = HISTORY_FILE_TIME.format(Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault()));
+        return Files.write(dir.resolve("rfl-history_" + stamp + ".txt"), text.getBytes(StandardCharsets.UTF_8));
     }
 
     private void showCopyResult(String message)

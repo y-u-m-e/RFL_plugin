@@ -162,6 +162,55 @@ public class SealedHistoryTest
         assertTrue(ok.getMessage().startsWith("Copied encrypted history (0 visits, "));
     }
 
+    @Test
+    public void aListTooLongForDiscordComesBackWholeAsAFile() throws Exception
+    {
+        // Enough plugins on, with names that don't compress, that even the "Now on" line alone can't
+        // fit one Discord message once sealed.
+        java.util.Random random = new java.util.Random(7);
+        String[] names = new String[400];
+        for (int k = 0; k < names.length; k++)
+        {
+            names[k] = Long.toString(random.nextLong() & Long.MAX_VALUE, 36);
+        }
+        List<PluginEntry> plugins = live(names);
+        List<String> lines = List.of(enter(T, plugins), leave(T + MIN, plugins), enter(T + 2 * MIN, plugins));
+        byte[] pub = SealedBox.publicKey(ownerPriv());
+        String key = Base64.getUrlEncoder().withoutPadding().encodeToString(pub);
+
+        SealedHistory.Copy copy = SealedHistory.copy(GSON, key, lines, plugins, "Ref Bob", 354, T + 3 * MIN,
+            ZoneOffset.UTC);
+
+        assertTrue(copy.isAsFile());
+        assertEquals("Copied encrypted history as a file (2 visits): paste it into Discord", copy.getMessage());
+        // A file has no markdown to guard against: the bare blob, past Discord's limit, every visit kept.
+        assertTrue(copy.getText().startsWith("RFL1:"));
+        assertTrue(copy.getText().length() > PluginHistory.DISCORD_LIMIT);
+        String text = open(copy.getText().trim(), ownerPriv()).get("text").getAsString();
+        assertTrue(text, text.contains("Now on: same as the newest visit"));
+        assertTrue(text, text.contains("On (400): "));
+        assertFalse(text, text.contains("more visit"));
+    }
+
+    @Test
+    public void aCopyWithoutTheNewestVisitStillListsThePluginsOn() throws Exception
+    {
+        List<PluginEntry> plugins = live("Agility", "Bank");
+        List<String> lines = List.of(enter(T, plugins));
+        PluginHistory.Result none = PluginHistory.session(GSON, lines, plugins, "Ref Bob", 354, T + MIN,
+            ZoneOffset.UTC, 0);
+        assertEquals(0, none.getShown());
+        assertTrue(none.getText(), none.getText().contains("Now on (2): Agility, Bank\n"));
+
+        // The oldest visit shown can't point at a visit left out below it.
+        List<String> two = List.of(enter(T, plugins), leave(T + MIN, plugins), enter(T + 2 * MIN, plugins));
+        PluginHistory.Result newestOnly = PluginHistory.session(GSON, two, plugins, "Ref Bob", 354, T + 3 * MIN,
+            ZoneOffset.UTC, 1);
+        assertEquals(1, newestOnly.getShown());
+        assertTrue(newestOnly.getText(), newestOnly.getText().contains("On (2): Agility, Bank\n"));
+        assertFalse(newestOnly.getText(), newestOnly.getText().contains("same as the visit below"));
+    }
+
     private static List<PluginEntry> live(String... on)
     {
         List<PluginEntry> list = new ArrayList<>();

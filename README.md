@@ -84,8 +84,14 @@ character makes it fail to open. The panel says "Copied encrypted history (N vis
   plugin list RuneLite has on at the moment you copy, plus this session's house visits and
   toggles. Its first line says "live session only". A session starts when RFL Audit loads, so
   anything from before a client restart isn't in it.
-- **Fits one Discord message.** If the whole session's blob would pass 2000 characters, the oldest
-  visits are dropped and the text says how many.
+- **Fits one Discord message when it can.** If the whole session's blob would pass 2000 characters,
+  the oldest visits are dropped and the text says how many.
+- **Too long even then? It's copied as a file.** With a long list of plugins on, even a copy with
+  no visits can pass 2000 characters. Then the whole session is saved to
+  `.runelite/rfl/history/rfl-history_<date>_<time>.txt` and the file itself goes on the clipboard,
+  so pasting into Discord attaches it. The panel says "Copied encrypted history as a file (N
+  visits): paste it into Discord". If your Discord doesn't take pasted files, drag the file in
+  from the folder instead.
 - **A key that isn't 32 bytes of base64url copies nothing** and shows "Copy failed: invalid
   encryption key". It never falls back to plain text.
 - **What it protects against:** deleting or editing lines in the pasted text. **What it doesn't:**
@@ -94,7 +100,8 @@ character makes it fail to open. The panel says "Copied encrypted history (N vis
   against casual editing, not proof.
 - The copy comes wrapped in a Discord code block, so Discord's markdown can't eat the `_`
   characters in it. Paste it as it is.
-- Nothing is sent anywhere: it only goes to your clipboard. Clearing the key copies plain
+- Nothing is sent anywhere: it only goes to your clipboard (and, when too long, a file in
+  `rfl/history`). Clearing the key copies plain
   text exactly as before.
 
 ### The Record button

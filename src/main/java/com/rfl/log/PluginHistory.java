@@ -152,7 +152,9 @@ public final class PluginHistory
         }
         now.sort(String.CASE_INSENSITIVE_ORDER);
         Visit newest = day.visits.isEmpty() ? null : day.visits.get(day.visits.size() - 1);
-        String header = header(day, zone, " - live session only") + (newest != null && newest.on.equals(now)
+        // "Same as" only when the newest visit is in the text: fit() always keeps it unless maxVisits is 0.
+        String header = header(day, zone, " - live session only") + (maxVisits > 0 && newest != null
+            && newest.on.equals(now)
             ? "Now on: same as the newest visit\n"
             : "Now on (" + now.size() + "): " + (now.isEmpty() ? "none" : String.join(", ", now)) + "\n");
         String tail = day.outside == 0 ? ""
@@ -299,13 +301,17 @@ public final class PluginHistory
         return head.toString();
     }
 
-    /** One block per visit, newest first; each compared with the older visit after it. */
-    private static List<String> blocks(List<Visit> visits, ZoneId zone)
+    /**
+     * Each visit's block, newest first, twice: {@code [0]} may say its plugin list is the same as
+     * the visit below; {@code [1]} always lists it, for when the visit below is left out.
+     */
+    private static List<String[]> blocks(List<Visit> visits, ZoneId zone)
     {
-        List<String> blocks = new ArrayList<>();
+        List<String[]> blocks = new ArrayList<>();
         for (int i = visits.size() - 1; i >= 0; i--)
         {
-            blocks.add(block(visits.get(i), i > 0 ? visits.get(i - 1) : null, zone));
+            Visit visit = visits.get(i);
+            blocks.add(new String[] { block(visit, i > 0 ? visits.get(i - 1) : null, zone), block(visit, null, zone) });
         }
         return blocks;
     }
@@ -313,25 +319,36 @@ public final class PluginHistory
     /**
      * The text, code-fenced when {@code fenced}: the header and as many blocks, newest first, as fit
      * within {@code limit} (always the newest) up to {@code maxShown}, then a "… N more visits" line
-     * and the tail.
+     * and the tail. The oldest block shown lists its own plugins, since the visit below it isn't there.
      */
-    private static Result fit(String header, List<String> blocks, String tail, int limit, int maxShown,
+    private static Result fit(String header, List<String[]> blocks, String tail, int limit, int maxShown,
         boolean fenced)
     {
         StringBuilder body = new StringBuilder(header);
         int shown = 0;
-        for (String block : blocks)
+        // Where the last block added starts in body, and its standalone form.
+        int lastStart = -1;
+        String lastStandalone = null;
+        for (String[] block : blocks)
         {
             int left = blocks.size() - shown - 1;
             String more = left > 0 ? moreLine(left) : "";
             // Two fences and their newlines, the text so far, a newline, this block, then what follows it.
-            int length = FENCE.length() * 2 + 2 + body.length() + 1 + block.length() + more.length() + tail.length();
+            // Measured with the standalone form, in case this block ends up the oldest shown.
+            int length = FENCE.length() * 2 + 2 + body.length() + 1 + block[1].length() + more.length() + tail.length();
             if (shown >= maxShown || shown > 0 && length > limit)
             {
                 break;
             }
-            body.append('\n').append(block);
+            body.append('\n');
+            lastStart = body.length();
+            lastStandalone = block[1];
+            body.append(block[0]);
             shown++;
+        }
+        if (shown < blocks.size() && lastStandalone != null)
+        {
+            body.replace(lastStart, body.length(), lastStandalone);
         }
         if (shown < blocks.size())
         {

@@ -51,6 +51,8 @@ public final class PanelModel
     /** A full saving bar. */
     static final int PERCENT = 100;
     static final String COPY_FAILED = "Couldn't read today's plugin history";
+    /** The encrypted copy was too long for Discord and its file couldn't be written. */
+    static final String HISTORY_FILE_FAILED = "Couldn't save the plugin history file";
     /** Another program held the clipboard. */
     static final String CLIPBOARD_BUSY = "Clipboard busy, try again";
 
