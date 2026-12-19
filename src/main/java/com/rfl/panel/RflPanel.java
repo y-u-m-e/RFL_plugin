@@ -133,7 +133,7 @@ public final class RflPanel extends PluginPanel
         setBackground(ColorScheme.DARK_GRAY_COLOR);
 
         replayCard = new ReplayCard(openFolder);
-        collisionsView = new EventListView<>("collisions", "Newest first. Underlined: had the ball.",
+        collisionsView = new EventListView<>("collisions", "Newest first.",
             "No collisions this session.", PanelStyle.COLLISION, RflPanel::fillCollisionRow, selection,
             this::clickRow, clearCollisions);
         incompletesView = new EventListView<>("incompletes", "Newest first.", "No incompletes this session.",
