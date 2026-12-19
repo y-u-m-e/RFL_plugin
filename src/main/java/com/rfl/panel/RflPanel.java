@@ -40,7 +40,7 @@ import net.runelite.client.util.ImageUtil;
  * ({@link SelectableCard}), and a full-width Teams card; the latest event ({@link LatestCard}); the
  * selected list ({@link EventListView} or {@link TeamsView}); and a footer with Copy plugin history,
  * the record button, Save last (a replay buffer clip, while Record replays is on) with its result
- * line, and Open folder, each a full-width row so no label is cut off at sidebar width.
+ * line, and Copy folder path, each a full-width row so no label is cut off at sidebar width.
  * It renders a {@link PanelModel} and formats nothing itself.
  *
  * <p>Threads: Swing EDT only. Models arrive through {@link #update}.
@@ -105,18 +105,18 @@ public final class RflPanel extends PluginPanel
 
     private final CopyFeedbackLabel copyResult = new CopyFeedbackLabel(COPY_MESSAGE_MS);
 
-    /** Save last: a clip of the open recording. Its line says how the save went, Open folder beside it. */
+    /** Save last: a clip of the open recording. Its line says how the save went, Copy path beside it. */
     private final JButton clipButton = new JButton();
     private final JLabel clipLine = SidebarWidgets.truncating();
-    private final JButton clipOpen = new JButton("Open folder");
+    private final JButton clipCopyPath = new JButton("Copy path");
     private Runnable saveClip = () -> { };
-    private Runnable openClipFolder = () -> { };
+    private Runnable copyClipFolderPath = () -> { };
     private PanelModel.ClipView clipShown;
 
     private PanelModel shown;
 
     /**
-     * @param openFolder runs on the EDT when Open folder is clicked
+     * @param copyFolderPath runs on the EDT when Copy folder path is clicked
      * @param copyHistory runs on the EDT when Copy plugin history is clicked
      * @param toggleRecording runs on the EDT when the record button is clicked
      * @param clearCollisions runs on the EDT once a Clear on the Collisions view is confirmed
@@ -124,7 +124,7 @@ public final class RflPanel extends PluginPanel
      * @param assignTeam runs on the EDT when a Teams row's A / B / - is clicked (null team: unassign)
      * @param clearTeams runs on the EDT once Clear teams is confirmed
      */
-    public RflPanel(Runnable openFolder, Runnable copyHistory, Runnable toggleRecording, Runnable clearCollisions,
+    public RflPanel(Runnable copyFolderPath, Runnable copyHistory, Runnable toggleRecording, Runnable clearCollisions,
         Runnable clearIncompletes, BiConsumer<String, Teams.Team> assignTeam, Runnable clearTeams)
     {
         super(false);
@@ -132,7 +132,7 @@ public final class RflPanel extends PluginPanel
         setBorder(BorderFactory.createEmptyBorder(SIDE, SIDE, SIDE, SIDE));
         setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-        replayCard = new ReplayCard(openFolder);
+        replayCard = new ReplayCard(copyFolderPath);
         collisionsView = new EventListView<>("collisions", "Newest first.",
             "No collisions this session.", PanelStyle.COLLISION, RflPanel::fillCollisionRow, selection,
             this::clickRow, clearCollisions);
@@ -147,7 +147,7 @@ public final class RflPanel extends PluginPanel
         scroll.getViewport().setBackground(ColorScheme.DARK_GRAY_COLOR);
         scroll.getVerticalScrollBar().setUnitIncrement(SidebarWidgets.ScrollingDisplay.UNIT_INCREMENT);
         add(scroll, BorderLayout.CENTER);
-        add(footer(openFolder, copyHistory, toggleRecording), BorderLayout.SOUTH);
+        add(footer(copyFolderPath, copyHistory, toggleRecording), BorderLayout.SOUTH);
 
         selectView(View.COLLISIONS);
         update(PanelModel.of(false, false, 0, 0, List.of(), List.of(), null,
@@ -213,8 +213,8 @@ public final class RflPanel extends PluginPanel
         return SidebarWidgets.capHeight(teamHint);
     }
 
-    /** Copy plugin history with its result line, then the record button, then Open folder: one per row. */
-    private JComponent footer(Runnable openFolder, Runnable copyHistory, Runnable toggleRecording)
+    /** Copy plugin history with its result line, then the record button, then Copy folder path: one per row. */
+    private JComponent footer(Runnable copyFolderPath, Runnable copyHistory, Runnable toggleRecording)
     {
         JButton copy = new JButton(PanelModel.COPY_BUTTON);
         copy.setToolTipText("Copies today's plugin history to the clipboard, laid out for Discord: "
@@ -245,10 +245,10 @@ public final class RflPanel extends PluginPanel
         recordButton.addPropertyChangeListener("enabled", e -> paintRecordButton());
         setRecording(false, false);
 
-        JButton open = new JButton("Open folder");
-        open.setToolTipText("Opens the RFL folder: collisions, plugin history and replays.");
+        JButton open = new JButton("Copy folder path");
+        open.setToolTipText("Copies the RFL folder's path, to paste into your file manager: collisions, plugin history and replays.");
         open.setFocusable(false);
-        open.addActionListener(e -> openFolder.run());
+        open.addActionListener(e -> copyFolderPath.run());
 
         JPanel footer = SidebarWidgets.vertical();
         footer.add(SidebarWidgets.capHeight(copy));
@@ -265,7 +265,7 @@ public final class RflPanel extends PluginPanel
         return footer;
     }
 
-    /** The Save last result line, with Open folder at its end while a just-saved clip shows; fixed height. */
+    /** The Save last result line, with Copy path at its end while a just-saved clip shows; fixed height. */
     private JComponent clipRow()
     {
         clipButton.setFocusable(false);
@@ -274,18 +274,18 @@ public final class RflPanel extends PluginPanel
         clipLine.setFont(FontManager.getRunescapeSmallFont());
         clipLine.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
         clipLine.setText(" ");
-        clipOpen.setFocusable(false);
-        clipOpen.setFont(FontManager.getRunescapeSmallFont());
-        clipOpen.setMargin(SidebarWidgets.BUTTON_MARGIN);
-        clipOpen.setToolTipText("Opens rfl/replays/snapshot reviews, where clips are saved.");
-        clipOpen.setVisible(false);
-        clipOpen.addActionListener(e -> openClipFolder.run());
-        int height = Math.max(clipOpen.getPreferredSize().height,
+        clipCopyPath.setFocusable(false);
+        clipCopyPath.setFont(FontManager.getRunescapeSmallFont());
+        clipCopyPath.setMargin(SidebarWidgets.BUTTON_MARGIN);
+        clipCopyPath.setToolTipText("Copies the path of rfl/replays/snapshot reviews, where clips are saved.");
+        clipCopyPath.setVisible(false);
+        clipCopyPath.addActionListener(e -> copyClipFolderPath.run());
+        int height = Math.max(clipCopyPath.getPreferredSize().height,
             clipLine.getFontMetrics(clipLine.getFont()).getHeight());
         JPanel row = SidebarWidgets.fixedRow(new BorderLayout(CARD_GAP, 0), height);
         row.setOpaque(false);
         row.add(clipLine, BorderLayout.CENTER);
-        row.add(clipOpen, BorderLayout.EAST);
+        row.add(clipCopyPath, BorderLayout.EAST);
         return row;
     }
 
@@ -295,10 +295,10 @@ public final class RflPanel extends PluginPanel
         saveClip = action == null ? () -> { } : action;
     }
 
-    /** EDT: what the clip line's Open folder does (on the EDT). */
-    public void setOpenClipFolder(Runnable action)
+    /** EDT: what the clip line's Copy path does (on the EDT). */
+    public void setCopyClipFolderPath(Runnable action)
     {
-        openClipFolder = action == null ? () -> { } : action;
+        copyClipFolderPath = action == null ? () -> { } : action;
     }
 
     /** EDT: the Save last button and its result line. */
@@ -315,7 +315,7 @@ public final class RflPanel extends PluginPanel
         clipButton.setToolTipText(view.getButtonTip());
         SidebarWidgets.setTruncated(clipLine, view.getText());
         clipLine.setForeground(clipColor(view.getTone()));
-        clipOpen.setVisible(view.isOpenVisible());
+        clipCopyPath.setVisible(view.isCopyPathVisible());
         revalidate();
         repaint();
     }

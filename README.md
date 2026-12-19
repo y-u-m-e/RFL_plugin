@@ -38,7 +38,7 @@ refs do, and keeps a record of what it saw, entirely on your own computer.
 Open with the whistle icon in the sidebar (shown only when **Show RFL panel** is on). Top to
 bottom: a status line (in a house or not), the replay card, the Collisions / Incompletes / Teams
 cards, the latest event, the selected list, and a footer with Copy plugin history, the record
-button, Save last 3 min (while Record replays is on) and Open folder.
+button, Save last 3 min (while Record replays is on) and Copy folder path.
 
 ### The recording card
 
@@ -47,7 +47,7 @@ else in the panel. It has four states:
 
 - **Recording** — elapsed time, file size, and how many distinct player models have been seen.
 - **Saving** — a progress bar while the gzip file is finished on its own thread.
-- **Saved** — the file name and final size, with an Open folder shortcut.
+- **Saved** — the file name and final size, with a Copy path button for the folder.
 - **Error** — "Couldn't save replay" and a short reason (for example, a full disk).
 
 ### The Collisions, Incompletes and Teams cards
@@ -91,7 +91,7 @@ character makes it fail to open. The panel says "Copied encrypted history (N vis
   `.runelite/rfl/history/rfl-history_<date>_<time>.txt` and the file itself goes on the clipboard,
   so pasting into Discord attaches it. The panel says "Copied encrypted history as a file (N
   visits): paste it into Discord". If your Discord doesn't take pasted files, drag the file in
-  from the folder instead.
+  from `.runelite/rfl/history/` instead.
 - **A key that isn't 32 bytes of base64url copies nothing** and shows "Copy failed: invalid
   encryption key". It never falls back to plain text.
 - **What it protects against:** deleting or editing lines in the pasted text. **What it doesn't:**
@@ -122,7 +122,7 @@ The button shows while **Record replays** is on and works once a file is open (i
 line under it says how the save is going:
 
 - "Saving clip... 42%" while the clip is cut and written on its own thread.
-- "Saved clip `<file>` (845 KB, 3:00)" for a few seconds, with an Open folder button for
+- "Saved clip `<file>` (845 KB, 3:00)" for a few seconds, with a Copy path button for
   `rfl/replays/snapshot reviews`. A clip that came out shorter says why: "cut short to fit memory"
   (see [Replay buffer clips](#replay-buffer-clips)) or "all recorded so far".
 - "Couldn't save clip: `<reason>`" if it failed (for example, a full disk).
@@ -344,7 +344,8 @@ A toggle line:
 plugins are ever known to the plugin. Turning RFL Audit off while inside a house writes no closing
 `leave` snapshot; the next start-up logs an `enter`.
 
-Open either folder with the panel's **Open folder** button, which opens `.runelite/rfl/` itself.
+The panel's **Copy folder path** button copies the location of `.runelite/rfl/` to paste into your
+file manager. Plugins aren't allowed to open folders themselves.
 
 ## Configuration reference
 
@@ -353,7 +354,7 @@ Every setting defaults to off (or to the value shown); apart from the always-on 
 
 | Name | Key | Default | What it does |
 |---|---|---|---|
-| Show RFL panel | `showPanel` | `false` | Adds the RFL panel to the sidebar: house status, the replay recorder, this session's collisions and incompletes, team assignments, Copy plugin history and Open folder. |
+| Show RFL panel | `showPanel` | `false` | Adds the RFL panel to the sidebar: house status, the replay recorder, this session's collisions and incompletes, team assignments, Copy plugin history and Copy folder path. |
 | Encryption public key | `historyPublicKey` | the RFL admin's key | Plugin history section. The league admin's public key (32 bytes, base64url). When set, Copy plugin history copies this session's history encrypted to it (see [Encrypted copy](#encrypted-copy)); empty copies plain text. |
 | Right-click team options | `teamMenuEntries` | `false` | Adds RFL: Team A / Team B / Unassign to other players' right-click menus in a house. The panel's Teams view works either way. |
 | Detect contacts | `reportContacts` | `false` | Inside a player-owned house, detects when any two players in view touch while either holds a handegg or gnomeball. Incompletes need this on. |

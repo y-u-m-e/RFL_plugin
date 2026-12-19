@@ -74,7 +74,7 @@ public interface RflConfig extends Config
         keyName = "showPanel",
         name = "Show RFL panel",
         description = "Adds the RFL panel to the sidebar: whether you are in a house, the replay recorder, this "
-            + "session's collisions and incompletes, team assignments, Copy plugin history and Open folder.",
+            + "session's collisions and incompletes, team assignments, Copy plugin history and Copy folder path.",
         position = 0
     )
     default boolean showPanel()

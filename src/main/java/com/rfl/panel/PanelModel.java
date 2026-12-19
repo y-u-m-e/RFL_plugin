@@ -55,6 +55,9 @@ public final class PanelModel
     static final String HISTORY_FILE_FAILED = "Couldn't save the plugin history file";
     /** Another program held the clipboard. */
     static final String CLIPBOARD_BUSY = "Clipboard busy, try again";
+    /** Copy folder path / Copy path worked: paste it into the file manager. */
+    static final String FOLDER_PATH_COPIED = "Copied the RFL folder's path";
+    static final String CLIPS_PATH_COPIED = "Copied the clips folder's path";
 
     enum Kind
     {
@@ -407,8 +410,8 @@ public final class PanelModel
         String buttonTip;
         String text;
         ClipTone tone;
-        /** Open folder next to a just-saved clip. */
-        boolean openVisible;
+        /** Copy path next to a just-saved clip. */
+        boolean copyPathVisible;
     }
 
     /** "3 min" for whole minutes, else "1:30". */

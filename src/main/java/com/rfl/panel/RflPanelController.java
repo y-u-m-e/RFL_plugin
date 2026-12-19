@@ -45,13 +45,12 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
-import net.runelite.client.util.LinkBrowser;
 
 /**
  * The RFL sidebar panel behind "Show RFL panel": adds and removes it, builds a {@link PanelModel}
  * on the client thread at most every {@link #REFRESH_MS} (sooner when an event arrives) and hands
  * it to the EDT only when it changed, and runs the Copy plugin history, Clear, Save last (a replay
- * buffer clip, also on the Save replay clip hotkey) and Open folder buttons.
+ * buffer clip, also on the Save replay clip hotkey) and Copy folder path buttons.
  *
  * <p>Threads: {@link #syncPanel}, {@link #removePanel} and the button handlers on the EDT;
  * {@link #refresh} on the client thread; file IO on the injected executor.
@@ -132,7 +131,7 @@ public final class RflPanelController
 
     private static final DateTimeFormatter HISTORY_FILE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss");
 
-    /** {@code RUNELITE_DIR/rfl}, the folder Open folder shows. */
+    /** {@code RUNELITE_DIR/rfl}, the folder Copy folder path copies. */
     static Path rflDir()
     {
         return RuneLite.RUNELITE_DIR.toPath().resolve("rfl");
@@ -162,12 +161,12 @@ public final class RflPanelController
         {
             return;
         }
-        panel = new RflPanel(this::openFolder, this::copyPluginHistory, this::toggleRecording, this::clearCollisions,
+        panel = new RflPanel(this::copyFolderPath, this::copyPluginHistory, this::toggleRecording, this::clearCollisions,
             this::clearIncompletes, teams::assign, teams::clear);
         panel.setTeamsShowing(teamTiles::setShowing);
         panel.setEventTile(eventTiles::select);
         panel.setSaveClip(this::saveClip);
-        panel.setOpenClipFolder(this::openClipFolder);
+        panel.setCopyClipFolderPath(this::copyClipFolderPath);
         button = NavigationButton.builder()
             .tooltip("RFL")
             .icon(RflPanel.icon())
@@ -315,22 +314,10 @@ public final class RflPanelController
         });
     }
 
-    /** EDT: creates the clips folder off the EDT, then opens it as a plain path. */
-    private void openClipFolder()
+    /** EDT: copies the clips folder's path (creating the folder first, so the path leads somewhere). */
+    private void copyClipFolderPath()
     {
-        executor.execute(() ->
-        {
-            Path dir = clipDir();
-            try
-            {
-                Files.createDirectories(dir);
-            }
-            catch (IOException e)
-            {
-                log.warn("RFL: can't create {}", dir, e);
-            }
-            LinkBrowser.open(dir.toAbsolutePath().toString());
-        });
+        copyPath(clipDir(), PanelModel.CLIPS_PATH_COPIED);
     }
 
     /**
@@ -377,12 +364,21 @@ public final class RflPanelController
         invalidate();
     }
 
-    /** EDT: creates {@code RUNELITE_DIR/rfl} off the EDT, then opens it as a plain path. */
-    private void openFolder()
+    /** EDT: copies {@code RUNELITE_DIR/rfl}'s path (creating the folder first, so the path leads somewhere). */
+    private void copyFolderPath()
+    {
+        copyPath(rflDir(), PanelModel.FOLDER_PATH_COPIED);
+    }
+
+    /**
+     * EDT: creates {@code dir} off the EDT, then puts its absolute path on the clipboard and says so
+     * beside Copy plugin history. Plugins may not open folders (that runs the system file manager),
+     * so the player pastes the path into theirs.
+     */
+    private void copyPath(Path dir, String copied)
     {
         executor.execute(() ->
         {
-            Path dir = rflDir();
             try
             {
                 Files.createDirectories(dir);
@@ -391,8 +387,14 @@ public final class RflPanelController
             {
                 log.warn("RFL: can't create {}", dir, e);
             }
-            // A plain path: LinkBrowser treats a file: URI string as a missing file.
-            LinkBrowser.open(dir.toAbsolutePath().toString());
+            String path = dir.toAbsolutePath().toString();
+            SwingUtilities.invokeLater(() ->
+            {
+                if (panel != null)
+                {
+                    panel.showCopyResult(Clipboard.copy(path) ? copied : PanelModel.CLIPBOARD_BUSY);
+                }
+            });
         });
     }
 

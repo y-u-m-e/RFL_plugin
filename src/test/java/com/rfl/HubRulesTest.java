@@ -20,7 +20,7 @@ import org.junit.Test;
 /**
  * The Plugin Hub's code rules, checked on every main source file (the plugin and the toolkit), so a
  * change that breaks one fails the build: no networking (the plugin is local-only), no reflection,
- * no JNI or JNA, no launching processes, no Java serialization, no dynamic class loading, no
+ * no JNI or JNA, no launching processes (LinkBrowser.open included), no Java serialization, no dynamic class loading, no
  * {@code new Gson()} (the client's injected Gson is used), and no {@code java.awt.Desktop} (links go
  * through RuneLite's LinkBrowser). Comments and string literals are ignored, so the javadoc that
  * explains a rule doesn't trip it.
@@ -36,6 +36,8 @@ public class HubRulesTest
             + "|\\.setAccessible\\(|Class\\.forName\\("));
         FORBIDDEN.put("JNI/JNA", Pattern.compile("\\bnative\\s+\\w+.*\\(|com\\.sun\\.jna|System\\.load(Library)?\\("));
         FORBIDDEN.put("processes", Pattern.compile("ProcessBuilder|Runtime\\.getRuntime\\(\\)\\.exec"));
+        // LinkBrowser.open runs the system file manager, which the Hub counts as process execution.
+        FORBIDDEN.put("opening a file", Pattern.compile("LinkBrowser\\.open\\("));
         FORBIDDEN.put("serialization", Pattern.compile("Object(Input|Output)Stream|implements[^{]*\\bSerializable\\b"));
         FORBIDDEN.put("class loading", Pattern.compile("ClassLoader|defineClass\\("));
         FORBIDDEN.put("new Gson", Pattern.compile("new Gson\\(\\)"));
@@ -77,6 +79,7 @@ public class HubRulesTest
         samples.put("reflection", "field.setAccessible(true);");
         samples.put("JNI/JNA", "private native int peek(long address);");
         samples.put("processes", "new ProcessBuilder(\"cmd\").start();");
+        samples.put("opening a file", "LinkBrowser.open(path);");
         samples.put("serialization", "new ObjectOutputStream(out);");
         samples.put("class loading", "new URLClassLoader(urls);");
         samples.put("new Gson", "Gson gson = new Gson();");

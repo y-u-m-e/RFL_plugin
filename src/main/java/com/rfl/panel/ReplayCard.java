@@ -24,7 +24,7 @@ import net.runelite.client.ui.FontManager;
 /**
  * The replay card: row 1 the state and a fixed-width value (elapsed, percent or size), row 2 the
  * file name (or error, or idle hint) truncated with an ellipsis, row 3 the size and model count, the
- * saving bar or Open folder. Every row has a fixed height and the border never changes width, so
+ * saving bar or Copy path. Every row has a fixed height and the border never changes width, so
  * the card is the same height in every state and nothing below it ever moves.
  *
  * <p>Swing EDT only.
@@ -58,10 +58,10 @@ final class ReplayCard
     private final JLabel size;
     private final JLabel models;
     private final JProgressBar bar = new JProgressBar(0, PanelModel.PERCENT);
-    private final JButton openFolder = new JButton("Open folder");
+    private final JButton copyFolderPath = new JButton("Copy path");
 
-    /** @param onOpenFolder runs on the EDT when Open folder is clicked */
-    ReplayCard(Runnable onOpenFolder)
+    /** @param onCopyFolderPath runs on the EDT when Copy path is clicked */
+    ReplayCard(Runnable onCopyFolderPath)
     {
         Font bold = FontManager.getRunescapeBoldFont();
         Font small = FontManager.getRunescapeSmallFont();
@@ -80,15 +80,15 @@ final class ReplayCard
         bar.setForeground(ColorScheme.PROGRESS_INPROGRESS_COLOR);
         bar.setPreferredSize(new Dimension(BAR_PREFERRED_WIDTH, BAR_HEIGHT));
 
-        openFolder.setFocusable(false);
-        openFolder.setFont(small);
-        openFolder.setMargin(SidebarWidgets.BUTTON_MARGIN);
-        openFolder.setToolTipText("Opens the RFL folder; replays are in rfl/replays.");
-        openFolder.addActionListener(e -> onOpenFolder.run());
+        copyFolderPath.setFocusable(false);
+        copyFolderPath.setFont(small);
+        copyFolderPath.setMargin(SidebarWidgets.BUTTON_MARGIN);
+        copyFolderPath.setToolTipText("Copies the RFL folder's path; replays are in rfl/replays.");
+        copyFolderPath.addActionListener(e -> onCopyFolderPath.run());
 
         int row1 = Math.max(lineHeight(bold), new SidebarWidgets.Dot(PanelStyle.OK).getIconHeight());
         int row2 = lineHeight(small);
-        int row3 = Math.max(openFolder.getPreferredSize().height, lineHeight(small));
+        int row3 = Math.max(copyFolderPath.getPreferredSize().height, lineHeight(small));
 
         JPanel first = SidebarWidgets.fixedRow(new BorderLayout(TITLE_GAP, 0), row1);
         first.add(title, BorderLayout.CENTER);
@@ -109,7 +109,7 @@ final class ReplayCard
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
     }
 
-    /** Row 3's alternatives: blank, size and model count, the saving bar, or Open folder. */
+    /** Row 3's alternatives: blank, size and model count, the saving bar, or Copy path. */
     private JPanel extraViews(int rowHeight)
     {
         JPanel stats = new JPanel(new BorderLayout());
@@ -123,7 +123,7 @@ final class ReplayCard
         barRow.add(bar, BorderLayout.CENTER);
         JPanel open = new JPanel(new BorderLayout());
         open.setOpaque(false);
-        open.add(openFolder, BorderLayout.WEST);
+        open.add(copyFolderPath, BorderLayout.WEST);
         JPanel blank = new JPanel();
         blank.setOpaque(false);
         extra.setOpaque(false);

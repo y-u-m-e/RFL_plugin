@@ -50,21 +50,21 @@ public class ClipViewTest
         PanelModel.ClipView view = PanelModel.clipView(saving, true, true, 180, null, NOW);
         assertEquals("Saving clip... 42%", view.getText());
         assertEquals(PanelModel.ClipTone.PROGRESS, view.getTone());
-        assertFalse(view.isOpenVisible());
+        assertFalse(view.isCopyPathVisible());
     }
 
     @Test
-    public void savedShowsFileSizeAndLengthWithOpenFolderForAFewSeconds()
+    public void savedShowsFileSizeAndLengthWithCopyPathForAFewSeconds()
     {
         PanelModel.ClipView view = PanelModel.clipView(saved(ClipStatus.Short.NONE, 180, NOW - 1000), true, true, 180,
             null, NOW);
         assertEquals("Saved clip a_b.rflr.gz (845 KB, 3:00)", view.getText());
-        assertTrue(view.isOpenVisible());
+        assertTrue(view.isCopyPathVisible());
         assertEquals(PanelModel.ClipTone.OK, view.getTone());
         PanelModel.ClipView later = PanelModel.clipView(saved(ClipStatus.Short.NONE, 180,
             NOW - PanelModel.CLIP_SAVED_SHOW_MS), true, true, 180, null, NOW);
         assertEquals(" ", later.getText());
-        assertFalse(later.isOpenVisible());
+        assertFalse(later.isCopyPathVisible());
     }
 
     @Test
